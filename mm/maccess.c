@@ -320,3 +320,15 @@ long strnlen_unsafe_user(const void __user *unsafe_addr, long count)
 
 	return ret;
 }
+
+#ifdef CONFIG_KSU
+/*
+ * Pre-5.8 name of copy_to_kernel_nofault(). KernelSU picks the name from
+ * LINUX_VERSION_CODE and cannot see that this tree has the rename backported.
+ */
+long probe_kernel_write(void *dst, const void *src, size_t size);
+long probe_kernel_write(void *dst, const void *src, size_t size)
+{
+	return copy_to_kernel_nofault(dst, src, size);
+}
+#endif

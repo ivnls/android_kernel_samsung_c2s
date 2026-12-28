@@ -27,8 +27,8 @@
 
 #ifdef CONFIG_SECURITY_DEFEX
 #include <linux/defex.h>
-#include <linux/ksu_hooks.h>
 #endif
+#include <linux/ksu_hooks.h>
 
 const struct file_operations generic_ro_fops = {
 	.llseek		= generic_file_llseek,
