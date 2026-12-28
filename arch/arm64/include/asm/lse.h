@@ -10,11 +10,15 @@
 
 #include <linux/compiler_types.h>
 #include <linux/export.h>
-#include <linux/jump_label.h>
 #include <linux/stringify.h>
 #include <asm/alternative.h>
 #include <asm/atomic_lse.h>
 #include <asm/cpucaps.h>
+
+#ifdef CONFIG_ARM64_LSE_ATOMICS_ONLY
+static __always_inline bool system_uses_lse_atomics(void) { return true; }
+#else
+#include <linux/jump_label.h>
 
 extern struct static_key_false cpu_hwcap_keys[ARM64_NCAPS];
 extern struct static_key_false arm64_const_caps_ready;
@@ -24,6 +28,7 @@ static inline bool system_uses_lse_atomics(void)
 	return (static_branch_likely(&arm64_const_caps_ready)) &&
 		static_branch_likely(&cpu_hwcap_keys[ARM64_HAS_LSE_ATOMICS]);
 }
+#endif
 
 #define __lse_ll_sc_body(op, ...)					\
 ({									\

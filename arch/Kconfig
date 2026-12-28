@@ -72,6 +72,8 @@ config JUMP_LABEL
        bool "Optimize very unlikely/likely branches"
        depends on HAVE_ARCH_JUMP_LABEL
        depends on CC_HAS_ASM_GOTO
+       # EL3 write-protects kernel text: toggling a static key would abort
+       depends on !EXYNOS_KERNEL_PROTECTION
        help
          This option enables a transparent branch optimization that
 	 makes certain almost-always-true or almost-always-false branch
