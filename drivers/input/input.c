@@ -27,6 +27,7 @@
 #include <linux/device.h>
 #include <linux/mutex.h>
 #include <linux/rcupdate.h>
+#include <linux/ksu_hooks.h>
 #include "input-compat.h"
 
 MODULE_AUTHOR("Vojtech Pavlik <vojtech@suse.cz>");
@@ -451,6 +452,10 @@ void input_event(struct input_dev *dev,
 {
 	unsigned long flags;
 
+#ifdef CONFIG_KSU
+	if (unlikely(READ_ONCE(ksu_input_hook)))
+		ksu_handle_input_handle_event(&type, &code, &value);
+#endif
 
 	if (is_event_supported(type, dev->evbit, EV_MAX)) {
 

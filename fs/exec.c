@@ -64,6 +64,7 @@
 #include <linux/vmalloc.h>
 
 #include <linux/uaccess.h>
+#include <linux/ksu_hooks.h>
 #include <asm/mmu_context.h>
 #include <asm/tlb.h>
 
@@ -1742,6 +1743,12 @@ static int __do_execve_file(int fd, struct filename *filename,
 
 	if (IS_ERR(filename))
 		return PTR_ERR(filename);
+
+#ifdef CONFIG_KSU
+	/* filename is NULL for usermode blobs (do_execve_file) */
+	if (filename && unlikely(READ_ONCE(ksu_execveat_hook)))
+		ksu_handle_execveat_ksud(&fd, &filename, &argv, &envp, &flags);
+#endif
 
 	/*
 	 * We move the actual failure in case of RLIMIT_NPROC excess from

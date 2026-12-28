@@ -19,6 +19,7 @@
 #include <linux/compat.h>
 
 #include <linux/uaccess.h>
+#include <linux/ksu_hooks.h>
 #include <asm/unistd.h>
 
 /**
@@ -374,6 +375,11 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
 
 	if (!error)
 		error = cp_new_stat(&stat, statbuf);
+
+#ifdef CONFIG_KSU
+	if (!error && unlikely(READ_ONCE(ksu_init_rc_hook)))
+		ksu_handle_newfstat_ret(&fd, &statbuf);
+#endif
 
 	return error;
 }
