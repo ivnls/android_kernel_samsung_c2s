@@ -21,13 +21,18 @@
 #include <openssl/bio.h>
 #include <openssl/pem.h>
 #include <openssl/err.h>
-#include <openssl/engine.h>
 
 /*
- * OpenSSL 3.0 deprecates the OpenSSL's ENGINE API.
- *
- * Remove this if/when that API is no longer used
+ * The ENGINE API is deprecated in OpenSSL 3 and later removed. It is only
+ * needed to read certificates from PKCS#11 tokens.
  */
+#if !defined(OPENSSL_IS_BORINGSSL) && !defined(OPENSSL_NO_ENGINE) && \
+	OPENSSL_VERSION_NUMBER < 0x30000000L
+#define USE_PKCS11_ENGINE
+#include <openssl/engine.h>
+#endif
+
+/* ERR_get_error_line() is deprecated in OpenSSL 3.0 */
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 
 #define PKEY_ID_PKCS7 2
@@ -56,7 +61,7 @@ static void display_openssl_errors(int l)
 	}
 }
 
-#ifndef OPENSSL_IS_BORINGSSL
+#ifdef USE_PKCS11_ENGINE
 static void drain_openssl_errors(void)
 {
 	const char *file;
@@ -121,8 +126,8 @@ int main(int argc, char **argv)
 		fclose(f);
 		exit(0);
 	} else if (!strncmp(cert_src, "pkcs11:", 7)) {
-#ifdef OPENSSL_IS_BORINGSSL
-		ERR(1, "BoringSSL does not support extracting from PKCS#11");
+#ifndef USE_PKCS11_ENGINE
+		ERR(1, "This OpenSSL does not support extracting from PKCS#11");
 		exit(1);
 #else
 		ENGINE *e;
