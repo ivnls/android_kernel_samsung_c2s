@@ -495,7 +495,7 @@ bool ssp_check_buffer(struct ssp_data *data)
 	bool res = true;
 	u64 ts = get_current_timestamp();
 
-	pr_err("[SSP_BUF] start check %lld\n", ts);
+	pr_chatty("[SSP_BUF] start check %lld\n", ts);
 	do {
 		sensor_type = data->batch_event.batch_data[idx_data++];
 
@@ -559,7 +559,7 @@ bool ssp_check_buffer(struct ssp_data *data)
 		}
 	} while (true);
 	ts = get_current_timestamp();
-	pr_err("[SSP_BUF] finish check %lld\n", ts);
+	pr_chatty("[SSP_BUF] finish check %lld\n", ts);
 
 	return res;
 }
@@ -632,7 +632,7 @@ void ssp_batch_report(struct ssp_data *data)
 	int count = 0;
 	u64 timestamp = get_current_timestamp();
 
-	ssp_dbg("[SSP_BAT] LENGTH = %d, start index = %d ts %lld\n",
+	pr_chatty("[SSP_BAT] LENGTH = %d, start index = %d ts %lld\n",
 			data->batch_event.batch_length, idx_data, timestamp);
 
 	while (idx_data < data->batch_event.batch_length) {
@@ -669,7 +669,7 @@ void ssp_batch_report(struct ssp_data *data)
 		data->reportedData[sensor_type] = true;
 		count++;
 	}
-	ssp_dbg("[SSP_BAT] max cnt %d\n", count);
+	pr_chatty("[SSP_BAT] max cnt %d\n", count);
 }
 
 
@@ -725,7 +725,7 @@ void ssp_batch_data_read_task(struct work_struct *work)
 
 		pos += buf_len;
 		residue -= buf_len;
-		pr_info("[SSP_BAT] read batch data (%5d / %5d)\n", pos, big->length);
+		pr_chatty("[SSP_BAT] read batch data (%5d / %5d)\n", pos, big->length);
 	}
 
 	// TODO: Do not parse, jut put in to FIFO, and wake_up thread.
@@ -737,10 +737,10 @@ void ssp_batch_data_read_task(struct work_struct *work)
 
 		// PARSE DATA FRAMES, Should run loop
 		ts = get_current_timestamp();
-		pr_info("[SSP] report start %lld\n", ts);
+		pr_chatty("[SSP] report start %lld\n", ts);
 		ssp_batch_report(data);
 		ts = get_current_timestamp();
-		pr_info("[SSP] report finish %lld\n", ts);
+		pr_chatty("[SSP] report finish %lld\n", ts);
 	}
 
 	vfree(data->batch_event.batch_data);

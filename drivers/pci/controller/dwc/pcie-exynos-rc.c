@@ -13,6 +13,7 @@
  * published by the Free Software Foundation.
  */
 
+#include <linux/chatty_log.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
@@ -845,7 +846,7 @@ static void exynos_pcie_rc_set_iocc(struct pcie_port *pp, int enable)
 	/* only for 9830 HSI2 block */
 	if (exynos_pcie->ip_ver == 0x983000) {
 		if (enable) {
-			dev_info(pci->dev, "enable cache coherency.\n");
+			dev_chatty(pci->dev, "enable cache coherency.\n");
 
 			/* set PCIe Axcache[1] = 1 */
 			exynos_pcie_rc_wr_own_conf(pp, PCIE_COHERENCY_CONTROL_3_OFF, 4, 0x10101010);
@@ -856,7 +857,7 @@ static void exynos_pcie_rc_set_iocc(struct pcie_port *pp, int enable)
 			val |= PCIE_SYSREG_SHARABLE_ENABLE;
 			exynos_sysreg_write(exynos_pcie, val, PCIE_SYSREG_HSI2_SHARABILITY_CTRL);
 		} else {
-			dev_info(pci->dev, "disable cache coherency.\n");
+			dev_chatty(pci->dev, "disable cache coherency.\n");
 
 			/* clear PCIe Axcache[1] = 1 */
 			exynos_pcie_rc_wr_own_conf(pp, PCIE_COHERENCY_CONTROL_3_OFF, 4, 0x0);
@@ -868,9 +869,9 @@ static void exynos_pcie_rc_set_iocc(struct pcie_port *pp, int enable)
 		}
 
 		exynos_pcie_rc_rd_own_conf(pp, PCIE_COHERENCY_CONTROL_3_OFF, 4, &val);
-		dev_info(pci->dev, "%s: PCIe Axcache[1] = 0x%x\n", __func__, val);
+		dev_chatty(pci->dev, "%s: PCIe Axcache[1] = 0x%x\n", __func__, val);
 
-		dev_info(pci->dev, "%s: PCIe Shareability = 0x%x.\n", __func__,
+		dev_chatty(pci->dev, "%s: PCIe Shareability = 0x%x.\n", __func__,
 				exynos_sysreg_read(exynos_pcie, PCIE_SYSREG_HSI2_SHARABILITY_CTRL));
 
 	} else {
@@ -1254,7 +1255,7 @@ static void exynos_pcie_rc_enable_interrupts(struct pcie_port *pp, int enable)
 	struct dw_pcie *pci = to_dw_pcie_from_pp(pp);
 	struct exynos_pcie *exynos_pcie = to_exynos_pcie(pci);
 
-	dev_info(pci->dev, "## %s PCIe INTERRUPT ##\n", enable ? "ENABLE" : "DISABLE");
+	dev_chatty(pci->dev, "## %s PCIe INTERRUPT ##\n", enable ? "ENABLE" : "DISABLE");
 
 	if (enable) {
 		/* enable INTX interrupt */
@@ -1475,7 +1476,7 @@ void exynos_pcie_rc_dislink_work(struct work_struct *work)
 
 static void exynos_pcie_rc_use_ia(struct exynos_pcie *exynos_pcie)
 {
-	pr_info("[%s] Set I/A for CDR Lock \n", __func__);
+	pr_chatty("[%s] Set I/A for CDR Lock \n", __func__);
 	if (exynos_pcie->use_ia) {
 		/* PCIE_IA_IRQ Selection */
 		exynos_elbi_write(exynos_pcie, 0x400, 0x388);   /* Enable Link up Interrupt for PCIE_IA */
@@ -1570,7 +1571,8 @@ static void exynos_pcie_rc_assert_phy_reset(struct pcie_port *pp)
 	int ret;
 
 	ret = exynos_pcie_rc_phy_clock_enable(pp, PCIE_ENABLE_CLOCK);
-	dev_err(dev, "phy clk enable, ret value = %d\n", ret);
+	if (ret)
+		dev_err(dev, "phy clk enable, ret value = %d\n", ret);
 	if (exynos_pcie->phy_ops.phy_config != NULL)
 		exynos_pcie->phy_ops.phy_config(exynos_pcie, exynos_pcie->ch_num);
 
@@ -1670,13 +1672,13 @@ static void exynos_pcie_setup_rc(struct pcie_port *pp)
 		D 1110b 17s 64 s 38 s 58 s (M-PCIe: 59) */
 
 	exynos_pcie_rc_rd_own_conf(pp, pcie_cap_off + PCI_EXP_DEVCTL2, 4, &val);
-	pr_info("%s: before device_ctrl_status(0x98) = 0x%x\n", __func__, val);
+	pr_chatty("%s: before device_ctrl_status(0x98) = 0x%x\n", __func__, val);
 	val &= ~(PCIE_CAP_CPL_TIMEOUT_VAL_MASK);
 	val |= PCIE_CAP_CPL_TIMEOUT_VAL_6_2MS;
 	exynos_pcie_rc_wr_own_conf(pp, pcie_cap_off + PCI_EXP_DEVCTL2, 4, val);
-	pr_info("%s: after device_ctrl_status(0x98) = 0x%x\n", __func__, val);
+	pr_chatty("%s: after device_ctrl_status(0x98) = 0x%x\n", __func__, val);
 
-	pr_info("%s: remove extended_synch setting", __func__);
+	pr_chatty("%s: remove extended_synch setting", __func__);
 }
 
 static int exynos_pcie_rc_init(struct pcie_port *pp)
@@ -1783,14 +1785,14 @@ static int exynos_pcie_rc_msi_init(struct pcie_port *pp)
 	 * The following code is added to avoid duplicated allocation.
 	 */
 	if (!exynos_pcie->probe_ok) {
-		dev_info(dev, "%s: allocate MSI data \n", __func__);
+		dev_chatty(dev, "%s: allocate MSI data \n", __func__);
 
 		if (exynos_pcie->ep_pci_bus == NULL)
 			exynos_pcie->ep_pci_bus = pci_find_bus(exynos_pcie->pci_dev->bus->domain_nr, 1);
 
 		exynos_pcie_rc_rd_other_conf(pp, exynos_pcie->ep_pci_bus, 0, MSI_CONTROL,
 				4, &val);
-		dev_info(dev, "%s: EP support %d-bit MSI address (0x%x)\n", __func__,
+		dev_chatty(dev, "%s: EP support %d-bit MSI address (0x%x)\n", __func__,
 				(val & MSI_64CAP_MASK) ? 64 : 32, val);
 
 		if (exynos_pcie->ep_device_type == EP_SAMSUNG_MODEM) {
@@ -1799,7 +1801,7 @@ static int exynos_pcie_rc_msi_init(struct pcie_port *pp)
 			msi_addr_from_dt = shm_get_msi_base();
 
 			if (msi_addr_from_dt) {
-				dev_info(dev, "%s: MSI target addr. from DT: 0x%lx\n",
+				dev_chatty(dev, "%s: MSI target addr. from DT: 0x%lx\n",
 						__func__, msi_addr_from_dt);
 				pp->msi_data = msi_addr_from_dt;
 				goto program_msi_data;
@@ -1815,14 +1817,14 @@ static int exynos_pcie_rc_msi_init(struct pcie_port *pp)
 
 			if ((pp->msi_data >> 32) != 0)
 				dev_info(dev, "MSI memory is allocated over 32bit boundary\n");
-			dev_info(dev, "%s: msi_data : 0x%llx\n", __func__, pp->msi_data);
+			dev_chatty(dev, "%s: msi_data : 0x%llx\n", __func__, pp->msi_data);
 		}
 	}
 
 #ifdef CONFIG_LINK_DEVICE_PCIE
 program_msi_data:
 #endif
-	dev_info(dev, "%s: Program the MSI data: %lx (probe ok:%d)\n", __func__,
+	dev_chatty(dev, "%s: Program the MSI data: %lx (probe ok:%d)\n", __func__,
 				(unsigned long int)pp->msi_data, exynos_pcie->probe_ok);
 	/* Program the msi_data */
 	exynos_pcie_rc_wr_own_conf(pp, PCIE_MSI_ADDR_LO, 4,
@@ -1840,13 +1842,13 @@ program_msi_data:
 	exynos_pcie_rc_wr_own_conf(pp, PCIE_MSI_INTR0_ENABLE, 4, val);
 	exynos_pcie_rc_rd_own_conf(pp, PCIE_MSI_INTR0_ENABLE, 4, &val);
 #ifdef CONFIG_LINK_DEVICE_PCIE
-	dev_info(dev, "MSI INIT check INTR0 ENABLE, 0x%x: 0x%x \n", PCIE_MSI_INTR0_ENABLE, val);
+	dev_chatty(dev, "MSI INIT check INTR0 ENABLE, 0x%x: 0x%x \n", PCIE_MSI_INTR0_ENABLE, val);
 	if (val != 0xf1) {
 		exynos_pcie_rc_wr_own_conf(pp, PCIE_MSI_INTR0_ENABLE, 4, 0xf1);
 		exynos_pcie_rc_rd_own_conf(pp, PCIE_MSI_INTR0_ENABLE, 4, &val);
 	}
 #endif
-	dev_info(dev, "%s: MSI INIT END, 0x%x: 0x%x \n", __func__, PCIE_MSI_INTR0_ENABLE, val);
+	dev_chatty(dev, "%s: MSI INIT END, 0x%x: 0x%x \n", __func__, PCIE_MSI_INTR0_ENABLE, val);
 
 	return 0;
 }
@@ -1860,13 +1862,13 @@ static void exynos_pcie_rc_send_pme_turn_off(struct exynos_pcie *exynos_pcie)
 	u32 val;
 
 	/* L1.2 enable check */
-	dev_info(dev, "Current PM state(PCS + 0x188) : 0x%x \n",
+	dev_chatty(dev, "Current PM state(PCS + 0x188) : 0x%x \n",
 			readl(exynos_pcie->phy_pcs_base + 0x188));
 	exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
-	dev_info(dev, "DBI Link Control Register: 0x%x \n", val);
+	dev_chatty(dev, "DBI Link Control Register: 0x%x \n", val);
 
 	val = exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP) & 0x1f;
-	dev_info(dev, "%s: link state:%x\n", __func__, val);
+	dev_chatty(dev, "%s: link state:%x\n", __func__, val);
 	if (!(val >= 0x0d && val <= 0x14)) {
 		dev_info(dev, "%s, pcie link is not up\n", __func__);
 		return;
@@ -1883,7 +1885,7 @@ static void exynos_pcie_rc_send_pme_turn_off(struct exynos_pcie *exynos_pcie)
 	while (count < MAX_L2_TIMEOUT) {
 		if ((exynos_elbi_read(exynos_pcie, PCIE_IRQ0)
 						& IRQ_RADM_PM_TO_ACK)) {
-			dev_err(dev, "ack message is ok\n");
+			dev_chatty(dev, "ack message is ok\n");
 			udelay(10);
 			break;
 		}
@@ -1901,7 +1903,7 @@ static void exynos_pcie_rc_send_pme_turn_off(struct exynos_pcie *exynos_pcie)
 		val = exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP);
 		val = val & 0x1f;
 		if (val == 0x15) {
-			dev_err(dev, "received Enter_L23_READY DLLP packet\n");
+			dev_chatty(dev, "received Enter_L23_READY DLLP packet\n");
 			break;
 		}
 		udelay(10);
@@ -1957,7 +1959,7 @@ retry:
 	/* set #PERST high */
 	gpio_set_value(exynos_pcie->perst_gpio, 1);
 
-	dev_info(dev, "%s: Set PERST to HIGH, gpio val = %d\n",
+	dev_chatty(dev, "%s: Set PERST to HIGH, gpio val = %d\n",
 			__func__, gpio_get_value(exynos_pcie->perst_gpio));
 	usleep_range(18000, 20000);
 
@@ -1981,7 +1983,7 @@ retry:
 
 	/* NAK enable when AXI pending */
 	exynos_elbi_write(exynos_pcie, NACK_ENABLE, PCIE_MSTR_PEND_SEL_NAK);
-	dev_info(dev, "%s: NACK option enable: 0x%x\n", __func__,
+	dev_chatty(dev, "%s: NACK option enable: 0x%x\n", __func__,
 			exynos_elbi_read(exynos_pcie, PCIE_MSTR_PEND_SEL_NAK));
 
 	/* setup root complex */
@@ -1996,7 +1998,7 @@ retry:
 				exynos_pcie->phy_pcs_base, ENABLE_ELECIDLE,
 				exynos_pcie->ch_num);
 
-	dev_info(dev, "D state: %x, %x\n",
+	dev_chatty(dev, "D state: %x, %x\n",
 		 exynos_elbi_read(exynos_pcie, PCIE_PM_DSTATE) & 0x7,
 		 exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP));
 
@@ -2033,7 +2035,7 @@ retry:
 
 		if (try_cnt < 10) {
 			gpio_set_value(exynos_pcie->perst_gpio, 0);
-			dev_info(dev, "%s: Set PERST to LOW, gpio val = %d\n",
+			dev_chatty(dev, "%s: Set PERST to LOW, gpio val = %d\n",
 				__func__,
 				gpio_get_value(exynos_pcie->perst_gpio));
 			/* LTSSM disable */
@@ -2057,10 +2059,10 @@ retry:
 	} else {
 		val = exynos_elbi_read(exynos_pcie,
 					PCIE_ELBI_RDLH_LINKUP) & 0x3f;
-		dev_info(dev, "%s: %s(0x%x)\n", __func__,
+		dev_chatty(dev, "%s: %s(0x%x)\n", __func__,
 				LINK_STATE_DISP(val), val);
 
-		dev_info(dev, "%s: (phy+0xC08)=0x%x, (phy+0x1408=0x%x), (phy+0xC6C=0x%x), (phy+0x146C=0x%x)\n",
+		dev_chatty(dev, "%s: (phy+0xC08)=0x%x, (phy+0x1408=0x%x), (phy+0xC6C=0x%x), (phy+0x146C=0x%x)\n",
 				__func__, exynos_phy_read(exynos_pcie, 0xC08),
 				exynos_phy_read(exynos_pcie, 0x1408),
 				exynos_phy_read(exynos_pcie, 0xC6C),
@@ -2068,7 +2070,7 @@ retry:
 
 		exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
 		val = (val >> 16) & 0xf;
-		dev_info(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
+		dev_chatty(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
 				val, exynos_pcie->max_link_speed);
 
 		/* check link training result(speed) */
@@ -2078,7 +2080,7 @@ retry:
 					__func__, try_cnt);
 			if (try_cnt < 10) {
 				gpio_set_value(exynos_pcie->perst_gpio, 0);
-				dev_info(dev, "%s: Set PERST to LOW, gpio val = %d\n",
+				dev_chatty(dev, "%s: Set PERST to LOW, gpio val = %d\n",
 						__func__,
 						gpio_get_value(exynos_pcie->perst_gpio));
 				/* LTSSM disable */
@@ -2087,14 +2089,14 @@ retry:
 				exynos_pcie_rc_phy_clock_enable(pp, PCIE_DISABLE_CLOCK);
 				goto retry;
 			} else {
-				dev_info(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
+				dev_chatty(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
 						val, exynos_pcie->max_link_speed);
 			}
 		}
 
 		/* one more check L0 state for Gen3 recovery */
 		count = 0;
-		dev_info(dev, "%s: check L0 state for Gen3 recovery\n", __func__);
+		dev_chatty(dev, "%s: check L0 state for Gen3 recovery\n", __func__);
 		while (count < MAX_TIMEOUT) {
 			val = exynos_elbi_read(exynos_pcie,
 					PCIE_ELBI_RDLH_LINKUP) & 0x3f;
@@ -2227,7 +2229,7 @@ int exynos_pcie_rc_lanechange(int ch_num, int lane)
 		return 1;
 	}
 
-	dev_err(pci->dev, "%s: force l1ss disable\n", __func__);
+	dev_chatty(pci->dev, "%s: force l1ss disable\n", __func__);
 	exynos_pcie_rc_l1ss_ctrl(0, PCIE_L1SS_CTRL_TEST);
 
 	if (lane > 2 || lane < 1) {
@@ -2238,7 +2240,7 @@ int exynos_pcie_rc_lanechange(int ch_num, int lane)
 	exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &lane_num);
 	lane_num = lane_num >> 20;
 	lane_num &= PCIE_CAP_NEGO_LINK_WIDTH_MASK;
-	dev_info(pci->dev, "Current lane_num(0x80) : from %d lane\n", lane_num);
+	dev_chatty(pci->dev, "Current lane_num(0x80) : from %d lane\n", lane_num);
 
 	if (lane_num == lane) {
 		dev_err(pci->dev, "Already changed to %d lane\n", lane);
@@ -2283,9 +2285,9 @@ int exynos_pcie_rc_lanechange(int ch_num, int lane)
 		return 1;
 	}
 
-	dev_info(pci->dev, "Changed lane_num(0x80) : to %d lane\n", lane_num);
+	dev_chatty(pci->dev, "Changed lane_num(0x80) : to %d lane\n", lane_num);
 
-	dev_err(pci->dev, "%s: force l1ss enable\n", __func__);
+	dev_chatty(pci->dev, "%s: force l1ss enable\n", __func__);
 	exynos_pcie_rc_l1ss_ctrl(1, PCIE_L1SS_CTRL_TEST);
 
 	return 0;
@@ -2310,7 +2312,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 	pp = &pci->pp;
 	dev = pci->dev;
 
-	dev_info(dev, "%s, start of poweron, pcie state: %d\n", __func__,
+	dev_chatty(dev, "%s, start of poweron, pcie state: %d\n", __func__,
 							 exynos_pcie->state);
 	if (exynos_pcie->state == STATE_LINK_DOWN) {
 		/* set input clk path change to enable */
@@ -2319,15 +2321,16 @@ int exynos_pcie_rc_poweron(int ch_num)
 		}
 
 		if (exynos_pcie->use_pcieon_sleep) {
-			dev_info(dev, "%s, pcie_is_linkup 1\n", __func__);
+			dev_chatty(dev, "%s, pcie_is_linkup 1\n", __func__);
 			pcie_is_linkup = 1;
 		}
 		ret = exynos_pcie_rc_clock_enable(pp, PCIE_ENABLE_CLOCK);
-		dev_err(dev, "pcie clk enable, ret value = %d\n", ret);
+		if (ret)
+			dev_err(dev, "pcie clk enable, ret value = %d\n", ret);
 
 #ifdef CONFIG_CPU_IDLE
 		if (exynos_pcie->use_sicd) {
-			dev_info(dev, "%s, ip idle status : %d, idle_ip_index: %d \n",
+			dev_chatty(dev, "%s, ip idle status : %d, idle_ip_index: %d \n",
 					__func__, PCIE_IS_ACTIVE, exynos_pcie->idle_ip_index);
 			exynos_update_ip_idle_status(
 					exynos_pcie->idle_ip_index,
@@ -2338,7 +2341,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 		if (exynos_pcie->int_min_lock) {
 			pm_qos_update_request(&exynos_pcie_int_qos[ch_num],
 					exynos_pcie->int_min_lock);
-			dev_info(dev, "%s: pcie int_min_lock = %d\n",
+			dev_chatty(dev, "%s: pcie int_min_lock = %d\n",
 					__func__, exynos_pcie->int_min_lock);
 		}
 #endif
@@ -2348,7 +2351,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 		pinctrl_select_state(exynos_pcie->pcie_pinctrl,
 				exynos_pcie->pin_state[PCIE_PIN_ACTIVE]);
 
-		dev_err(dev, "[%s] ## PCIe PMU regmap update 1 : BYPASS ##\n", __func__);
+		dev_chatty(dev, "[%s] ## PCIe PMU regmap update 1 : BYPASS ##\n", __func__);
 		regmap_update_bits(exynos_pcie->pmureg,
 				   exynos_pcie->pmu_offset,
 				   PCIE_PHY_CONTROL_MASK, 1);
@@ -2379,7 +2382,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 		if (exynos_pcie->pcie_irq_enabled == 0) {
 			enable_irq(pp->irq);
 			exynos_pcie->pcie_irq_enabled = 1;
-			dev_info(dev, "enable irq for pcie\n");
+			dev_chatty(dev, "enable irq for pcie\n");
 		}
 
 		if (exynos_pcie_rc_establish_link(pp)) {
@@ -2389,7 +2392,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 		exynos_pcie->state = STATE_LINK_UP;
 		exynos_pcie->sudden_linkdown = 0;
 
-		dev_err(dev, "[%s] exynos_pcie->probe_ok : %d\n", __func__, exynos_pcie->probe_ok);
+		dev_chatty(dev, "[%s] exynos_pcie->probe_ok : %d\n", __func__, exynos_pcie->probe_ok);
 		if (!exynos_pcie->probe_ok) {
 			exynos_pcie_rc_rd_own_conf(pp, PCI_VENDOR_ID, 4, &val);
 			vendor_id = val & ID_MASK;
@@ -2401,7 +2404,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 				dev_err(dev, "Failed to get pci device\n");
 				goto poweron_fail;
 			}
-			dev_info(dev, "(%s): ep_pci_device: vendor/device id = 0x%x\n", __func__, val);
+			dev_chatty(dev, "(%s): ep_pci_device: vendor/device id = 0x%x\n", __func__, val);
 
 			pci_rescan_bus(exynos_pcie->pci_dev->bus);
 			if (exynos_pcie->use_msi) {
@@ -2440,7 +2443,7 @@ int exynos_pcie_rc_poweron(int ch_num)
 		exynos_pcie->cpl_timeout_recovery = 0;
 	}
 
-	dev_info(dev, "%s, end of poweron, pcie state: %d\n", __func__,
+	dev_chatty(dev, "%s, end of poweron, pcie state: %d\n", __func__,
 		 exynos_pcie->state);
 
 	return 0;
@@ -2471,7 +2474,7 @@ void exynos_pcie_rc_poweroff(int ch_num)
 	pp = &pci->pp;
 	dev = pci->dev;
 
-	dev_info(dev, "%s, start of poweroff, pcie state: %d\n", __func__,
+	dev_chatty(dev, "%s, start of poweroff, pcie state: %d\n", __func__,
 		 exynos_pcie->state);
 
 	if (exynos_pcie->state == STATE_LINK_UP ||
@@ -2481,7 +2484,7 @@ void exynos_pcie_rc_poweroff(int ch_num)
 		if (exynos_pcie->pcie_irq_enabled == 1) {
 			disable_irq(pp->irq);
 			exynos_pcie->pcie_irq_enabled = 0;
-			dev_info(dev, "disable irq for pcie\n");
+			dev_chatty(dev, "disable irq for pcie\n");
 		}
 
 		if (exynos_pcie->ip_ver == 0x982000) {
@@ -2508,7 +2511,7 @@ void exynos_pcie_rc_poweroff(int ch_num)
 		exynos_elbi_write(exynos_pcie, val, PCIE_STATE_HISTORY_CHECK);
 
 		gpio_set_value(exynos_pcie->perst_gpio, 0);
-		dev_info(dev, "%s: Set PERST to LOW, gpio val = %d\n",
+		dev_chatty(dev, "%s: Set PERST to LOW, gpio val = %d\n",
 			__func__, gpio_get_value(exynos_pcie->perst_gpio));
 
 		/* LTSSM disable */
@@ -2516,7 +2519,7 @@ void exynos_pcie_rc_poweroff(int ch_num)
 				PCIE_APP_LTSSM_ENABLE);
 
 		/* force SOFT_PWR_RESET */
-		dev_info(dev, "%s: Set PERST to LOW, gpio val = %d\n",
+		dev_chatty(dev, "%s: Set PERST to LOW, gpio val = %d\n",
 			__func__, gpio_get_value(exynos_pcie->perst_gpio));
 		val = exynos_elbi_read(exynos_pcie, PCIE_SOFT_RESET);
 		val &= ~SOFT_PWR_RESET;
@@ -2549,13 +2552,13 @@ void exynos_pcie_rc_poweroff(int ch_num)
 #ifdef CONFIG_PM_DEVFREQ
 		if (exynos_pcie->int_min_lock) {
 			pm_qos_update_request(&exynos_pcie_int_qos[ch_num], 0);
-			dev_info(dev, "%s: pcie int_min_lock = %d\n",
+			dev_chatty(dev, "%s: pcie int_min_lock = %d\n",
 					__func__, exynos_pcie->int_min_lock);
 		}
 #endif
 #ifdef CONFIG_CPU_IDLE
 		if (exynos_pcie->use_sicd) {
-			dev_info(dev, "%s, ip idle status : %d, idle_ip_index: %d \n",
+			dev_chatty(dev, "%s, ip idle status : %d, idle_ip_index: %d \n",
 					__func__, PCIE_IS_IDLE,	exynos_pcie->idle_ip_index);
 			exynos_update_ip_idle_status(
 					exynos_pcie->idle_ip_index,
@@ -2565,10 +2568,10 @@ void exynos_pcie_rc_poweroff(int ch_num)
 	}
 
 	if (exynos_pcie->use_pcieon_sleep) {
-		dev_info(dev, "%s, pcie_is_linkup 0\n", __func__);
+		dev_chatty(dev, "%s, pcie_is_linkup 0\n", __func__);
 		pcie_is_linkup = 0;
 	}
-	dev_info(dev, "%s, end of poweroff, pcie state: %d\n",  __func__,
+	dev_chatty(dev, "%s, end of poweroff, pcie state: %d\n",  __func__,
 			exynos_pcie->state);
 
 	return;
@@ -2620,7 +2623,7 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 		return -EINVAL;
 	}
 
-	dev_info(dev, "%s:L1SS_START(l1ss_ctrl_id_state=0x%x, id=0x%x, enable=%d)\n",
+	dev_chatty(dev, "%s:L1SS_START(l1ss_ctrl_id_state=0x%x, id=0x%x, enable=%d)\n",
 			__func__, exynos_pcie->l1ss_ctrl_id_state, id, enable);
 
 	if (exynos_pcie->state != STATE_LINK_UP || exynos_pcie->atu_ok == 0) {
@@ -2630,7 +2633,7 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 		else
 			exynos_pcie->l1ss_ctrl_id_state |= id;
 		spin_unlock_irqrestore(&exynos_pcie->conf_lock, flags);
-		dev_info(dev, "%s: It's not needed. This will be set later."
+		dev_chatty(dev, "%s: It's not needed. This will be set later."
 				"(state = 0x%x, id = 0x%x)\n",
 				__func__, exynos_pcie->l1ss_ctrl_id_state, id);
 
@@ -2646,7 +2649,7 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 
 	spin_lock_irqsave(&exynos_pcie->conf_lock, flags);
 	if (enable) {	/* enable == 1 */
-		dev_info(dev, "###[PCIe: %s] force pclken disable : 0xC\n", __func__);
+		dev_chatty(dev, "###[PCIe: %s] force pclken disable : 0xC\n", __func__);
 		/* force_pclk_en disable*/
 		writel(0x0c, exynos_pcie->phy_pcs_base + 0x0180);
 		/* P1.CPM Entry pclk 32cycle delay option */
@@ -2664,7 +2667,7 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 			/* Actual TCOMMON value is 42usec (val = 0x2a << 8) */
 			val |= PORT_LINK_TCOMMON_32US | PORT_LINK_L1SS_ENABLE;
 			exynos_pcie_rc_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-			dev_info(dev, "RC L1SS_CONTROL(0x19C) = 0x%x\n", val);
+			dev_chatty(dev, "RC L1SS_CONTROL(0x19C) = 0x%x\n", val);
 
 			/* 1-2 RC: set TPOWERON */
 			/* Set TPOWERON value for RC: 90->130 usec */
@@ -2700,21 +2703,21 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 			pci_read_config_dword(ep_pci_dev, PCIE_LINK_L1SS_CONTROL, &val);
 			val |= PORT_LINK_L1SS_ENABLE;
 			pci_write_config_dword(ep_pci_dev, PCIE_LINK_L1SS_CONTROL, val);
-			dev_info(dev, "Enable EP L1SS_CONTROL(0x19C) = 0x%x\n", val);
+			dev_chatty(dev, "Enable EP L1SS_CONTROL(0x19C) = 0x%x\n", val);
 
 			/* 3. RC ASPM Enable*/
 			exynos_pcie_rc_rd_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL, 4, &val);
 			val &= ~PCI_EXP_LNKCTL_ASPMC;
 			val |= PCI_EXP_LNKCTL_CCC | PCI_EXP_LNKCTL_ASPM_L1;
 			exynos_pcie_rc_wr_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL, 4, val);
-			dev_info(dev, "Enable RC ASPM(0x80) = 0x%x\n", val);
+			dev_chatty(dev, "Enable RC ASPM(0x80) = 0x%x\n", val);
 
 			/* 4. EP ASPM Enable */
 			pci_read_config_dword(ep_pci_dev, PCIE_LINK_CTRL_STAT, &val);
 			val |= PCI_EXP_LNKCTL_CCC | PCI_EXP_LNKCTL_CLKREQ_EN |
 				PCI_EXP_LNKCTL_ASPM_L1;
 			pci_write_config_dword(ep_pci_dev, PCIE_LINK_CTRL_STAT, val);
-			dev_info(dev, "Enable EP ASPM(0x80) = 0x%x\n", val);
+			dev_chatty(dev, "Enable EP ASPM(0x80) = 0x%x\n", val);
 
 			/* DBG:
 			 * dev_info(dev, "(%s): l1ss_enabled(l1ss_ctrl_id_state = 0x%x)\n",
@@ -2731,25 +2734,25 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 			pci_read_config_dword(ep_pci_dev, PCIE_LINK_CTRL_STAT, &val);
 			val &= ~(PCI_EXP_LNKCTL_ASPMC);
 			pci_write_config_dword(ep_pci_dev, PCIE_LINK_CTRL_STAT, val);
-			dev_info(dev, "Disable EP ASPM(0x80) = 0x%x\n", val);
+			dev_chatty(dev, "Disable EP ASPM(0x80) = 0x%x\n", val);
 
 			/* 2. RC ASPM Disable */
 			exynos_pcie_rc_rd_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL, 4, &val);
 			val &= ~PCI_EXP_LNKCTL_ASPMC;
 			exynos_pcie_rc_wr_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL, 4, val);
-			dev_info(dev, "Disable RC ASPM(0x80) = 0x%x\n", val);
+			dev_chatty(dev, "Disable RC ASPM(0x80) = 0x%x\n", val);
 
 			/* EP: clear L1SS */
 			pci_read_config_dword(ep_pci_dev, PCIE_LINK_L1SS_CONTROL, &val);
 			val &= ~(PORT_LINK_L1SS_ENABLE);
 			pci_write_config_dword(ep_pci_dev, PCIE_LINK_L1SS_CONTROL, val);
-			dev_info(dev, "Disable L1SS_CONTROL(0x19C) = 0x%x\n", val);
+			dev_chatty(dev, "Disable L1SS_CONTROL(0x19C) = 0x%x\n", val);
 
 			/* RC: clear L1SS */
 			exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
 			val &= ~(PORT_LINK_L1SS_ENABLE);
 			exynos_pcie_rc_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-			dev_info(dev, "Disable RC L1SS_CONTROL(0x19C) = 0x%x\n", val);
+			dev_chatty(dev, "Disable RC L1SS_CONTROL(0x19C) = 0x%x\n", val);
 
 			/* DBG:
 			 * dev_info(dev, "(%s): l1ss_disabled(l1ss_ctrl_id_state = 0x%x)\n",
@@ -2757,13 +2760,13 @@ static int exynos_pcie_rc_set_l1ss(int enable, struct pcie_port *pp, int id)
 			 */
 		}
 	}
-	dev_info(dev, "LTSSM: 0x%08x, PM_STATE = 0x%08x\n",
+	dev_chatty(dev, "LTSSM: 0x%08x, PM_STATE = 0x%08x\n",
 			exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP),
 			exynos_phy_pcs_read(exynos_pcie, 0x188));
 
 	spin_unlock_irqrestore(&exynos_pcie->conf_lock, flags);
 
-	dev_info(dev, "%s:L1SS_END(l1ss_ctrl_id_state=0x%x, id=0x%x, enable=%d)\n",
+	dev_chatty(dev, "%s:L1SS_END(l1ss_ctrl_id_state=0x%x, id=0x%x, enable=%d)\n",
 			__func__, exynos_pcie->l1ss_ctrl_id_state, id, enable);
 
 	return 0;

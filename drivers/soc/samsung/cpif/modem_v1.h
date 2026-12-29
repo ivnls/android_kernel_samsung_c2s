@@ -15,6 +15,7 @@
 #ifndef __MODEM_V1_H__
 #define __MODEM_V1_H__
 
+#include <linux/chatty_log.h>
 #include <linux/kernel.h>
 #include <linux/platform_device.h>
 #include <linux/miscdevice.h>
@@ -528,6 +529,8 @@ struct modem_irq {
 	pr_debug(LOG_TAG "%s: " pr_fmt(fmt), __func__, ##__VA_ARGS__)
 #define mif_info(fmt, ...) \
 	pr_info(LOG_TAG "%s: " pr_fmt(fmt), __func__, ##__VA_ARGS__)
+#define mif_chatty(fmt, ...) \
+	pr_chatty(LOG_TAG "%s: " fmt, __func__, ##__VA_ARGS__)
 #define mif_trace(fmt, ...) \
 	printk(KERN_DEBUG "mif: %s: %d: called(%pF): " fmt, \
 		__func__, __LINE__, __builtin_return_address(0), ##__VA_ARGS__)

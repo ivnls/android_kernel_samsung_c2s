@@ -11,6 +11,7 @@
  * it under the terms of the GNU General Public License version 2 as
  * published by the Free Software Foundation.
  */
+#include <linux/chatty_log.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
@@ -261,7 +262,7 @@ static int exynos_pcie_set_l1ss(int enable, struct pcie_port *pp, int id)
 		return -EINVAL;
 	}
 
-	dev_info(pci->dev, "%s: START (state = 0x%x, id = 0x%x, enable = %d)\n",
+	dev_chatty(pci->dev, "%s: START (state = 0x%x, id = 0x%x, enable = %d)\n",
 			__func__, exynos_pcie->l1ss_ctrl_id_state, id, enable);
 	spin_lock_irqsave(&exynos_pcie->conf_lock, flags);
 	if (exynos_pcie->state != STATE_LINK_UP || exynos_pcie->atu_ok == 0) {
@@ -270,7 +271,7 @@ static int exynos_pcie_set_l1ss(int enable, struct pcie_port *pp, int id)
 		else
 			exynos_pcie->l1ss_ctrl_id_state |= id;
 		spin_unlock_irqrestore(&exynos_pcie->conf_lock, flags);
-		dev_info(pci->dev, "%s: It's not needed. This will be set later."
+		dev_chatty(pci->dev, "%s: It's not needed. This will be set later."
 				"(state = 0x%x, id = 0x%x)\n",
 				__func__, exynos_pcie->l1ss_ctrl_id_state, id);
 		return -1;
@@ -292,25 +293,25 @@ static int exynos_pcie_set_l1ss(int enable, struct pcie_port *pp, int id)
 				exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
 				val |= PORT_LINK_L1SS_ENABLE;
 				exynos_pcie_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-				dev_err(pci->dev, "Enable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
+				dev_chatty(pci->dev, "Enable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
 
 				/* EP L1ss Enable */
 				pci_read_config_dword(ep_pci_dev, WIFI_L1SS_CONTROL, &val);
 				val |= WIFI_ALL_PM_ENABEL;
 				pci_write_config_dword(ep_pci_dev, WIFI_L1SS_CONTROL, val);
-				dev_err(pci->dev, "Enable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
+				dev_chatty(pci->dev, "Enable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
 			} else {
 				/* RC L1ss Enable */
 				exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
 				val |= PORT_LINK_L12_ENABLE;
 				exynos_pcie_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-				dev_err(pci->dev, "Enable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
+				dev_chatty(pci->dev, "Enable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
 
 				/* EP L1ss Enable */
 				pci_read_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, &val);
 				val |= (WIFI_ASPM_L12_EN | WIFI_PCIPM_L12_EN);
 				pci_write_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, val);
-				dev_err(pci->dev, "Enable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
+				dev_chatty(pci->dev, "Enable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
 			}
 
 			/* RC ASPM Enable */
@@ -371,24 +372,24 @@ static int exynos_pcie_set_l1ss(int enable, struct pcie_port *pp, int id)
 				pci_read_config_dword(ep_pci_dev, WIFI_L1SS_CONTROL, &val);
 				val &= ~(WIFI_ALL_PM_ENABEL);
 				pci_write_config_dword(ep_pci_dev, WIFI_L1SS_CONTROL, val);
-				dev_err(pci->dev, "Disable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
+				dev_chatty(pci->dev, "Disable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
 			} else {
 				/* EP L1ss Disable */
 				pci_read_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, &val);
 				val &= ~(WIFI_ALL_PM_ENABEL);
 				pci_write_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, val);
-				dev_err(pci->dev, "Disable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
+				dev_chatty(pci->dev, "Disable L1ss: EP L1SS_CONTROL = 0x%x\n", val);
 			}
 
 			/* RC L1ss Disable */
 			exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
 			val &= ~(PORT_LINK_L1SS_ENABLE);
 			exynos_pcie_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-			dev_err(pci->dev, "Disable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
+			dev_chatty(pci->dev, "Disable L1ss: L1SS_CONTROL (RC_read)=0x%x\n", val);
 		}
 	}
 	spin_unlock_irqrestore(&exynos_pcie->conf_lock, flags);
-	dev_info(pci->dev, "%s: END (state = 0x%x, id = 0x%x, enable = %d)\n",
+	dev_chatty(pci->dev, "%s: END (state = 0x%x, id = 0x%x, enable = %d)\n",
 			__func__, exynos_pcie->l1ss_ctrl_id_state, id, enable);
 	return 0;
 }
@@ -944,7 +945,7 @@ static void exynos_pcie_setup_rc(struct pcie_port *pp)
 		val |= (0x1 << 7);
 		exynos_pcie_wr_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, val);
 		exynos_pcie_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
-		pr_info("%s: extended synch[7]:0x%x\n", __func__, val);
+		pr_chatty("%s: extended synch[7]:0x%x\n", __func__, val);
 	}
 
 	/* For bifurcation PHY */
@@ -1070,7 +1071,7 @@ retry:
 
 	/* set #PERST high */
 	gpio_set_value(exynos_pcie->perst_gpio, 1);
-	dev_info(dev, "%s: Set PERST to HIGH, gpio val = %d\n",
+	dev_chatty(dev, "%s: Set PERST to HIGH, gpio val = %d\n",
 			__func__, gpio_get_value(exynos_pcie->perst_gpio));
 	usleep_range(18000, 20000);
 
@@ -1105,7 +1106,7 @@ retry:
 
 		val_tmp = exynos_sysreg_read(exynos_pcie,
 				PCIE_WIFI0_PCIE_PHY_CONTROL);
-		dev_info(dev, "%s: lane0 value = 0x%x\n",
+		dev_chatty(dev, "%s: lane0 value = 0x%x\n",
 				__func__, val_tmp);
 	}
 
@@ -1118,7 +1119,7 @@ retry:
 				exynos_pcie->phy_pcs_base, ENABLE_ELECIDLE,
 				exynos_pcie->ch_num);
 
-	dev_info(dev, "D state: %x, %x\n",
+	dev_chatty(dev, "D state: %x, %x\n",
 		 exynos_elbi_read(exynos_pcie, PCIE_PM_DSTATE) & 0x7,
 		 exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP));
 
@@ -1144,7 +1145,7 @@ retry:
 			exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP));
 		if (try_cnt < 10) {
 			gpio_set_value(exynos_pcie->perst_gpio, 0);
-			dev_info(dev, "%s: Set PERST to LOW, gpio val = %d\n",
+			dev_chatty(dev, "%s: Set PERST to LOW, gpio val = %d\n",
 				__func__,
 				gpio_get_value(exynos_pcie->perst_gpio));
 			/* LTSSM disable */
@@ -1160,12 +1161,12 @@ retry:
 			return -EPIPE;
 		}
 	} else {
-		dev_info(dev, "%s: Link up:%x\n", __func__,
+		dev_chatty(dev, "%s: Link up:%x\n", __func__,
 			 exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP));
 
 		exynos_pcie_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
 		val = (val >> 16) & 0xf;
-		dev_info(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
+		dev_chatty(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
 				val, exynos_pcie->max_link_speed);
 
 		val = exynos_elbi_read(exynos_pcie, PCIE_IRQ_PULSE);
@@ -1243,16 +1244,17 @@ static void exynos_pcie_assert_phy_reset(struct pcie_port *pp)
 	int ret;
 
 	ret = exynos_pcie_phy_clock_enable(&pci->pp, PCIE_ENABLE_CLOCK);
-	dev_err(pci->dev, "phy clk enable, ret value = %d\n", ret);
+	if (ret)
+		dev_err(pci->dev, "phy clk enable, ret value = %d\n", ret);
 
 	if (exynos_pcie->phy_ops.phy_config != NULL)
 		exynos_pcie->phy_ops.phy_config(exynos_pcie, exynos_pcie->ch_num);
 
 	if (exynos_pcie->use_ia) {
 		if (exynos_pcie->ep_device_type == EP_BCM_WIFI)
-			dev_info(pci->dev, "Set I/A for CDR reset.");
+			dev_chatty(pci->dev, "Set I/A for CDR reset.");
 		if (exynos_pcie->ep_device_type == EP_QC_WIFI)
-			dev_info(pci->dev, "Set I/A version5 for CDR reset.");
+			dev_chatty(pci->dev, "Set I/A version5 for CDR reset.");
 		/* PCIE_SUB_CON setting */
 		exynos_elbi_write(exynos_pcie, 0x10, 0x34); /* Enable TOE */
 #if defined(CONFIG_SOC_EXYNOS9810)
@@ -1523,7 +1525,7 @@ static void exynos_pcie_msi_init(struct pcie_port *pp)
 
 		pp->msi_data = msi_addr_from_dt;
 
-		pr_info("%s: msi_addr_from_dt: 0x%llx, pp->msi_data: 0x%llx\n",
+		pr_chatty("%s: msi_addr_from_dt: 0x%llx, pp->msi_data: 0x%llx\n",
 				__func__, msi_addr_from_dt, pp->msi_data);
 
 		/* program the msi_data */
@@ -1988,10 +1990,10 @@ static void enable_cache_cohernecy(struct pcie_port *pp, int enable)
 	if (exynos_pcie->ip_ver > 0x889500) {
 		/* Set enable value */
 		if (enable) {
-			dev_info(pci->dev, "Enable cache coherency.\n");
+			dev_chatty(pci->dev, "Enable cache coherency.\n");
 			set_val = PCIE_SYSREG_SHARABLE_ENABLE;
 		} else {
-			dev_info(pci->dev, "Disable cache coherency.\n");
+			dev_chatty(pci->dev, "Disable cache coherency.\n");
 			set_val = PCIE_SYSREG_SHARABLE_DISABLE;
 		}
 
@@ -2563,7 +2565,7 @@ void exynos_pcie_config_l1ss_bcm_wifi(struct pcie_port *pp)
 	u32 exp_cap_off = PCIE_CAP_OFFSET;
 	u32 val;
 
-	dev_info(pci->dev, "%s: +++\n", __func__);
+	dev_chatty(pci->dev, "%s: +++\n", __func__);
 
 	ep_pci_dev = exynos_pcie_get_pci_dev(pp);
 	if (ep_pci_dev == NULL) {
@@ -2627,10 +2629,10 @@ void exynos_pcie_config_l1ss_bcm_wifi(struct pcie_port *pp)
 		val &= ~PCI_EXP_LNKCTL_ASPMC;
 		exynos_pcie_wr_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL,
 						4, val);
-		dev_err(pci->dev, "l1ss disabled(0x%x)\n",
+		dev_chatty(pci->dev, "l1ss disabled(0x%x)\n",
 				exynos_pcie->l1ss_ctrl_id_state);
 	}
-	dev_info(pci->dev, "%s: ---\n", __func__);
+	dev_chatty(pci->dev, "%s: ---\n", __func__);
 }
 
 void exynos_pcie_config_l1ss_common(struct pcie_port *pp)
@@ -2641,7 +2643,7 @@ void exynos_pcie_config_l1ss_common(struct pcie_port *pp)
 	u32 exp_cap_off = PCIE_CAP_OFFSET;
 	u32 val;
 
-	dev_info(pci->dev, "%s: +++\n", __func__);
+	dev_chatty(pci->dev, "%s: +++\n", __func__);
 
 	ep_pci_dev = exynos_pcie_get_pci_dev(pp);
 	if (ep_pci_dev == NULL) {
@@ -2658,7 +2660,7 @@ void exynos_pcie_config_l1ss_common(struct pcie_port *pp)
 	val |= WIFI_COMMON_RESTORE_TIME_70US;
 	exynos_pcie_wr_own_conf(pp, PCIE_LINK_L1SS_CAP, 4, val);
 	exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CAP, 4, &val);
-	pr_info("%s:RC l1ss cap: 0x%x\n", __func__, val);
+	pr_chatty("%s:RC l1ss cap: 0x%x\n", __func__, val);
 
 	exynos_pcie_wr_own_conf(pp, PCIE_L1_SUBSTATES_OFF, 4, PCIE_L1_SUB_VAL);
 	exynos_pcie_wr_own_conf(pp, exp_cap_off + PCI_EXP_DEVCTL2, 4,
@@ -2675,13 +2677,13 @@ void exynos_pcie_config_l1ss_common(struct pcie_port *pp)
 				PORT_LINK_TPOWERON_130US);
 
 		exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
-		pr_info("%s: RC l1ss control: 0x%x\n", __func__, val);
+		pr_chatty("%s: RC l1ss control: 0x%x\n", __func__, val);
 
 		/* EP L1ss Enable */
 		pci_read_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, &val);
 		pci_write_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off,
 				val | WIFI_ASPM_L12_EN | WIFI_PCIPM_L12_EN | PORT_LINK_L12_LTR_THRESHOLD_0US);
-		pr_info("%s: EP l1ss control: 0x%x\n", __func__, val);
+		pr_chatty("%s: EP l1ss control: 0x%x\n", __func__, val);
 
 		/* RC ASPM Enable */
 		exynos_pcie_rd_own_conf(pp, exp_cap_off + PCI_EXP_LNKCTL, 4, &val);
@@ -2716,18 +2718,18 @@ void exynos_pcie_config_l1ss_common(struct pcie_port *pp)
 		pci_read_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, &val);
 		val &= ~(WIFI_ALL_PM_ENABEL);
 		pci_write_config_dword(ep_pci_dev, exynos_pcie->ep_l1ss_ctrl1_off, val);
-		pr_info("%s: EP l1ss control: 0x%x\n", __func__, val);
+		pr_chatty("%s: EP l1ss control: 0x%x\n", __func__, val);
 
 		/* RC L1ss Disable */
 		exynos_pcie_rd_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, &val);
 		val &= ~(PORT_LINK_L1SS_ENABLE);
 		exynos_pcie_wr_own_conf(pp, PCIE_LINK_L1SS_CONTROL, 4, val);
-		pr_info("%s: RC l1ss control: 0x%x\n", __func__, val);
+		pr_chatty("%s: RC l1ss control: 0x%x\n", __func__, val);
 
-		dev_err(pci->dev, "l1ss disabled(0x%x)\n",
+		dev_chatty(pci->dev, "l1ss disabled(0x%x)\n",
 				exynos_pcie->l1ss_ctrl_id_state);
 	}
-	dev_info(pci->dev, "%s: ---\n", __func__);
+	dev_chatty(pci->dev, "%s: ---\n", __func__);
 }
 
 void exynos_pcie_config_l1ss(struct pcie_port *pp)
@@ -2737,7 +2739,7 @@ void exynos_pcie_config_l1ss(struct pcie_port *pp)
 	unsigned long flags;
 	struct pci_dev *ep_pci_dev;
 
-	dev_info(pci->dev, "%s: +++\n", __func__);
+	dev_chatty(pci->dev, "%s: +++\n", __func__);
 	/* This function is only for BCM WIFI devices */
 	if ((exynos_pcie->ep_device_type != EP_BCM_WIFI) && (exynos_pcie->ep_device_type != EP_QC_WIFI)) {
 		dev_err(pci->dev, "Can't set L1SS(It's not WIFI device)!!!\n");
@@ -2754,7 +2756,7 @@ void exynos_pcie_config_l1ss(struct pcie_port *pp)
 	exynos_pcie->ep_link_ctrl_off = ep_pci_dev->pcie_cap + PCI_EXP_LNKCTL;
 	exynos_pcie->ep_l1ss_ctrl1_off = exynos_pcie->ep_l1ss_cap_off + PCI_L1SS_CTL1;
 	exynos_pcie->ep_l1ss_ctrl2_off = exynos_pcie->ep_l1ss_cap_off + PCI_L1SS_CTL2;
-	dev_info(pci->dev, "%s: (offset)link_ctrl: 0x%x, l1ss_ctrl1: 0x%x, l1ss_ctrl2: 0x%x\n",
+	dev_chatty(pci->dev, "%s: (offset)link_ctrl: 0x%x, l1ss_ctrl1: 0x%x, l1ss_ctrl2: 0x%x\n",
 			__func__,
 			exynos_pcie->ep_link_ctrl_off,
 			exynos_pcie->ep_l1ss_ctrl1_off,
@@ -2768,7 +2770,7 @@ void exynos_pcie_config_l1ss(struct pcie_port *pp)
 	}
 	spin_unlock_irqrestore(&exynos_pcie->conf_lock, flags);
 
-	dev_info(pci->dev, "%s: ---\n", __func__);
+	dev_chatty(pci->dev, "%s: ---\n", __func__);
 }
 
 int exynos_pcie_poweron(int ch_num)
@@ -2780,12 +2782,13 @@ int exynos_pcie_poweron(int ch_num)
 	u32 val, vendor_id, device_id;
 	int ret;
 
-	dev_info(pci->dev, "%s, start of poweron, pcie state: %d\n", __func__,
+	dev_chatty(pci->dev, "%s, start of poweron, pcie state: %d\n", __func__,
 							 exynos_pcie->state);
 
 	if (exynos_pcie->state == STATE_LINK_DOWN) {
 		ret = exynos_pcie_clock_enable(pp, PCIE_ENABLE_CLOCK);
-		dev_err(pci->dev, "pcie clk enable, ret value = %d\n", ret);
+		if (ret)
+			dev_err(pci->dev, "pcie clk enable, ret value = %d\n", ret);
 
 		/* It's not able to use after exynos9810, PMU is chagned to SW PMU */
 		if (exynos_pcie->ip_ver < 0x982000) {
@@ -2805,7 +2808,7 @@ int exynos_pcie_poweron(int ch_num)
 		if (exynos_pcie->int_min_lock) {
 			pm_qos_update_request(&exynos_pcie_int_qos[ch_num],
 					exynos_pcie->int_min_lock);
-			dev_info(pci->dev, "%s: pcie int_min_lock = %d\n",
+			dev_chatty(pci->dev, "%s: pcie int_min_lock = %d\n",
 					__func__, exynos_pcie->int_min_lock);
 		}
 #endif
@@ -2825,7 +2828,7 @@ int exynos_pcie_poweron(int ch_num)
 		}
 
 		/* force enable Lane0 */
-		pr_info("%s: force enable Lane0", __func__);
+		pr_chatty("%s: force enable Lane0", __func__);
 		val = exynos_sysreg_read(exynos_pcie,
 				PCIE_WIFI0_PCIE_PHY_CONTROL);
 		val |= PCS_LANE0_ENABLE;
@@ -2905,7 +2908,7 @@ int exynos_pcie_poweron(int ch_num)
 		}
 	}
 
-	dev_info(pci->dev, "%s, end of poweron, pcie state: %d\n", __func__,
+	dev_chatty(pci->dev, "%s, end of poweron, pcie state: %d\n", __func__,
 		 exynos_pcie->state);
 
 	return 0;
@@ -2926,7 +2929,7 @@ void exynos_pcie_poweroff(int ch_num)
 	unsigned long flags;
 	u32 val;
 
-	dev_info(pci->dev, "%s, start of poweroff, pcie state: %d\n", __func__,
+	dev_chatty(pci->dev, "%s, start of poweroff, pcie state: %d\n", __func__,
 		 exynos_pcie->state);
 
 	if (exynos_pcie->state == STATE_LINK_UP ||
@@ -2939,7 +2942,7 @@ void exynos_pcie_poweroff(int ch_num)
 		val &= ~IRQ_LINKDOWN_ENABLE;
 		exynos_elbi_write(exynos_pcie, val, PCIE_IRQ_EN_PULSE);
 
-		dev_info(pci->dev, "%s, move pme_turn_off to before spin_lock\n", __func__);
+		dev_chatty(pci->dev, "%s, move pme_turn_off to before spin_lock\n", __func__);
 		exynos_pcie_send_pme_turn_off(exynos_pcie);
 
 		spin_lock_irqsave(&exynos_pcie->conf_lock, flags);
@@ -2955,7 +2958,7 @@ void exynos_pcie_poweroff(int ch_num)
 		exynos_elbi_write(exynos_pcie, val, PCIE_STATE_HISTORY_CHECK);
 
 		gpio_set_value(exynos_pcie->perst_gpio, 0);
-		dev_info(pci->dev, "%s: Set PERST to LOW, gpio val = %d\n",
+		dev_chatty(pci->dev, "%s: Set PERST to LOW, gpio val = %d\n",
 			__func__, gpio_get_value(exynos_pcie->perst_gpio));
 
 		/* LTSSM disable */
@@ -2969,7 +2972,7 @@ void exynos_pcie_poweroff(int ch_num)
 		}
 
 		/* force disable Lane0 */
-		pr_info("%s: force disable Lane0", __func__);
+		pr_chatty("%s: force disable Lane0", __func__);
 		val = exynos_sysreg_read(exynos_pcie,
 				PCIE_WIFI0_PCIE_PHY_CONTROL);
 		val &= ~(PCS_LANE0_ENABLE);
@@ -2999,7 +3002,7 @@ void exynos_pcie_poweroff(int ch_num)
 #ifdef CONFIG_PM_DEVFREQ
 		if (exynos_pcie->int_min_lock) {
 			pm_qos_update_request(&exynos_pcie_int_qos[ch_num], 0);
-			dev_info(pci->dev, "%s: pcie int_min_lock = %d\n",
+			dev_chatty(pci->dev, "%s: pcie int_min_lock = %d\n",
 					__func__, exynos_pcie->int_min_lock);
 		}
 #endif
@@ -3025,7 +3028,7 @@ void exynos_pcie_poweroff(int ch_num)
 				(0x0 << (WAKEUP_MASK_PCIE_WIFI + exynos_pcie->ch_num)));
 	}
 
-	dev_info(pci->dev, "%s, end of poweroff, pcie state: %d\n",  __func__,
+	dev_chatty(pci->dev, "%s, end of poweroff, pcie state: %d\n",  __func__,
 		 exynos_pcie->state);
 }
 EXPORT_SYMBOL(exynos_pcie_poweroff);
@@ -3038,15 +3041,15 @@ void exynos_pcie_send_pme_turn_off(struct exynos_pcie *exynos_pcie)
 	int __maybe_unused retry_cnt = 0;
 	u32 __maybe_unused val;
 
-	dev_info(dev, "%s: sub_ctrl+0x0 = 0x%x\n", __func__,
+	dev_chatty(dev, "%s: sub_ctrl+0x0 = 0x%x\n", __func__,
 			exynos_elbi_read(exynos_pcie, PCIE_IRQ_PULSE));
-	dev_info(dev, "%s: sub_ctrl+0x4 = 0x%x\n", __func__,
+	dev_chatty(dev, "%s: sub_ctrl+0x4 = 0x%x\n", __func__,
 			exynos_elbi_read(exynos_pcie, PCIE_IRQ_LEVEL));
-	dev_info(dev, "%s: sub_ctrl+0x8 = 0x%x\n", __func__,
+	dev_chatty(dev, "%s: sub_ctrl+0x8 = 0x%x\n", __func__,
 			exynos_elbi_read(exynos_pcie, PCIE_IRQ_SPECIAL));
 
 	val = exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP) & 0x1f;
-	dev_info(dev, "%s: link state:%x\n", __func__, val);
+	dev_chatty(dev, "%s: link state:%x\n", __func__, val);
 	if (!(val >= 0x0d && val <= 0x14)) {
 		dev_info(dev, "%s, pcie link is not up\n", __func__);
 		return;
@@ -3060,7 +3063,7 @@ void exynos_pcie_send_pme_turn_off(struct exynos_pcie *exynos_pcie)
 
 retry_pme_turnoff:
 	val = exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP) & 0x1f;
-	dev_err(dev, "Current LTSSM State is 0x%x with retry_cnt =%d.\n",
+	dev_chatty(dev, "Current LTSSM State is 0x%x with retry_cnt =%d.\n",
 								val, retry_cnt);
 
 	exynos_elbi_write(exynos_pcie, 0x1, XMIT_PME_TURNOFF);
@@ -3068,7 +3071,7 @@ retry_pme_turnoff:
 	while (count < MAX_L2_TIMEOUT) {
 		if ((exynos_elbi_read(exynos_pcie, PCIE_IRQ_PULSE)
 						& IRQ_RADM_PM_TO_ACK)) {
-			dev_err(dev, "ack message is ok\n");
+			dev_chatty(dev, "ack message is ok\n");
 			udelay(10);
 			break;
 		}
@@ -3087,7 +3090,7 @@ retry_pme_turnoff:
 		val = exynos_elbi_read(exynos_pcie, PCIE_ELBI_RDLH_LINKUP);
 		val = val & 0x1f;
 		if (val == 0x15) {
-			dev_err(dev, "received Enter_L23_READY DLLP packet\n");
+			dev_chatty(dev, "received Enter_L23_READY DLLP packet\n");
 			break;
 		}
 		udelay(10);

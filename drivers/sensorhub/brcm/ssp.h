@@ -16,6 +16,7 @@
 #ifndef __SSP_PRJ_H__
 #define __SSP_PRJ_H__
 
+#include <linux/chatty_log.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/i2c.h>

@@ -11,6 +11,7 @@
  * published by the Free Software Foundation.
  */
 
+#include <linux/chatty_log.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/types.h>
@@ -54,12 +55,12 @@ void exynos_phy_all_pwrdn(struct exynos_pcie *exynos_pcie, int ch_num)
 
 	/* Trsv */
 	writel(0xFE, phy_base_regs + (0x57 * 4));
-	pr_info("[%s] phy_base + 0x15C = 0x%x\n", __func__,
+	pr_chatty("[%s] phy_base + 0x15C = 0x%x\n", __func__,
 			readl(phy_base_regs + (0x57 * 4)));
 
 	/* Common */
 	writel(0xC1, phy_base_regs + (0x20 * 4));
-	pr_info("[%s] phy_base + 0x80 = 0x%x\n", __func__,
+	pr_chatty("[%s] phy_base + 0x80 = 0x%x\n", __func__,
 			readl(phy_base_regs + (0x20 * 4)));
 
 	/* Set PCS values */
@@ -88,7 +89,7 @@ void exynos_phy_all_pwrdn_clear(struct exynos_pcie *exynos_pcie, int ch_num)
 	/* enable Lane0 */
 	writel(readl(sysreg_base_regs + 0xC) | (0x1 << 12),
 			sysreg_base_regs + 0xC);
-	pr_info("[%s] sysreg + 0x1050 = 0x%x\n", __func__,
+	pr_chatty("[%s] sysreg + 0x1050 = 0x%x\n", __func__,
 			readl(sysreg_base_regs + 0xC));
 
 	/* Set PCS values */
@@ -274,7 +275,7 @@ void exynos_pcie_phy_config(struct exynos_pcie *exynos_pcie, int ch_num)
 			reg_val |= (0x6 << 1);
 			writel(reg_val, phy_base_regs + 0x120);
 
-			pr_info("#!#!#!#!#! %s: 0x114:0x%x, 0x11C:0x%x, 0x120:0x%x\n", __func__,
+			pr_chatty("#!#!#!#!#! %s: 0x114:0x%x, 0x11C:0x%x, 0x120:0x%x\n", __func__,
 					readl(phy_base_regs + 0x114),
 					readl(phy_base_regs + 0x11C),
 					readl(phy_base_regs + 0x120));
@@ -282,7 +283,7 @@ void exynos_pcie_phy_config(struct exynos_pcie *exynos_pcie, int ch_num)
 	}
 
 	if (exynos_pcie->ep_device_type == EP_QC_WIFI) {
-		pr_info("%s: L1ss entry/exit clock gating, 0x100:0x%x, 0xC:0x%x\n", __func__,
+		pr_chatty("%s: L1ss entry/exit clock gating, 0x100:0x%x, 0xC:0x%x\n", __func__,
 				readl(phy_pcs_base_regs + 0x100), readl(phy_pcs_base_regs + 0xC));
 	}
 
@@ -323,7 +324,7 @@ void exynos_pcie_phy_config(struct exynos_pcie *exynos_pcie, int ch_num)
 		writel(0x1, elbi_base_regs + PCIE_CMN_RSTN);
 		mdelay(5);
 
-		pr_info("%s: phy init done\n", __func__);
+		pr_chatty("%s: phy init done\n", __func__);
 	}
 }
 

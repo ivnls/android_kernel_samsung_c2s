@@ -14,6 +14,7 @@
  *
  */
 
+#include <linux/chatty_log.h>
 #include <linux/init.h>
 #include <linux/module.h>
 #include <linux/interrupt.h>
@@ -96,11 +97,11 @@ void s51xx_pcie_chk_ep_conf(struct pci_dev *pdev)
 	pci_read_config_dword(pdev, i + 0x4, &val2);
 	pci_read_config_dword(pdev, i + 0x8, &val3);
 	pci_read_config_dword(pdev, i + 0xC, &val4);
-	dev_info(&pdev->dev, "0x%02x:  %08x  %08x  %08x  %08x\n",
+	dev_chatty(&pdev->dev, "0x%02x:  %08x  %08x  %08x  %08x\n",
 			i, val1, val2, val3, val4);
 	i = 0x10;
 	pci_read_config_dword(pdev, i, &val1);
-	dev_info(&pdev->dev, "0x%02x:  %08x\n",
+	dev_chatty(&pdev->dev, "0x%02x:  %08x\n",
 			i, val1);
 	/*
 	i = 0x40;
@@ -229,7 +230,7 @@ void s51xx_pcie_save_state(struct pci_dev *pdev)
 {
 	struct s51xx_pcie *s51xx_pcie = pci_get_drvdata(pdev);
 
-	dev_info(&pdev->dev, "[%s]\n", __func__);
+	dev_chatty(&pdev->dev, "[%s]\n", __func__);
 
 	if (s51xx_check_pcie_link_status(s51xx_pcie->pcie_channel_num) == 0) {
 		mif_err("It's not Linked - Ignore restore state!!!\n");
@@ -266,7 +267,7 @@ void s51xx_pcie_restore_state(struct pci_dev *pdev)
 	struct s51xx_pcie *s51xx_pcie = pci_get_drvdata(pdev);
 	int ret;
 
-	dev_info(&pdev->dev, "[%s]\n", __func__);
+	dev_chatty(&pdev->dev, "[%s]\n", __func__);
 
 	if (s51xx_check_pcie_link_status(s51xx_pcie->pcie_channel_num) == 0) {
 		mif_err("It's not Linked - Ignore restore state!!!\n");
@@ -332,7 +333,7 @@ void disable_msi_int(struct pci_dev *pdev)
 {
 	struct s51xx_pcie *s51xx_pcie = pci_get_drvdata(pdev);
 
-	dev_info(&pdev->dev, "[%s]\n", __func__);
+	dev_chatty(&pdev->dev, "[%s]\n", __func__);
 
 	s51xx_pcie->link_status = 0;
 	/* It's not needed now...
@@ -510,11 +511,11 @@ void print_msi_register(struct pci_dev *pdev)
 	u32 msi_val;
 
 	pci_read_config_dword(pdev, 0x50, &msi_val);
-	mif_info("MSI Control Reg(0x50) : 0x%x\n", msi_val);
+	mif_chatty("MSI Control Reg(0x50) : 0x%x\n", msi_val);
 	pci_read_config_dword(pdev, 0x54, &msi_val);
-	mif_info("MSI Message Reg(0x54) : 0x%x\n", msi_val);
+	mif_chatty("MSI Message Reg(0x54) : 0x%x\n", msi_val);
 	pci_read_config_dword(pdev, 0x58, &msi_val);
-	mif_info("MSI MsgData Reg(0x58) : 0x%x\n", msi_val);
+	mif_chatty("MSI MsgData Reg(0x58) : 0x%x\n", msi_val);
 
 	if (msi_val == 0x0) {
 		mif_info("MSI Message Reg == 0x0 - set MSI again!!!\n");

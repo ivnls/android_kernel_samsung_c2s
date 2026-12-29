@@ -112,7 +112,7 @@ static void print_mc_state(struct modem_ctl *mc)
 	int ap_status = mif_gpio_get_value(mc->s5100_gpio_ap_status, false);
 	int phone_active = mif_gpio_get_value(mc->s5100_gpio_phone_active, false);
 
-	mif_info("%s: %pf:GPIO - pwr:%d rst:%d phd:%d aw:%d cw:%d dmp:%d ap_status:%d phone_state:%d\n",
+	mif_chatty("%s: %pf:GPIO - pwr:%d rst:%d phd:%d aw:%d cw:%d dmp:%d ap_status:%d phone_state:%d\n",
 		mc->name, CALLER, pwr, reset, pshold, ap_wakeup, cp_wakeup,
 		dump, ap_status, phone_active);
 }
@@ -944,7 +944,7 @@ int s5100_poweroff_pcie(struct modem_ctl *mc, bool force_off)
 
 	mutex_lock(&mc->pcie_onoff_lock);
 	mutex_lock(&mc->pcie_check_lock);
-	mif_info("+++\n");
+	mif_chatty("+++\n");
 
 	if (!mc->pcie_powered_on &&
 			(s51xx_check_pcie_link_status(mc->pcie_ch_num) == 0)) {
@@ -992,7 +992,7 @@ int s5100_poweroff_pcie(struct modem_ctl *mc, bool force_off)
 
 	if (mc->s51xx_pdev != NULL && (mc->phone_state == STATE_ONLINE ||
 				mc->phone_state == STATE_BOOTING)) {
-		mif_info("save s5100_status - phone_state:%d\n",
+		mif_chatty("save s5100_status - phone_state:%d\n",
 				mc->phone_state);
 		s51xx_pcie_save_state(mc->s51xx_pdev);
 	} else
@@ -1008,7 +1008,7 @@ int s5100_poweroff_pcie(struct modem_ctl *mc, bool force_off)
 		wake_unlock(&mc->mc_wake_lock);
 
 exit:
-	mif_info("---\n");
+	mif_chatty("---\n");
 	mutex_unlock(&mc->pcie_check_lock);
 	mutex_unlock(&mc->pcie_onoff_lock);
 
@@ -1060,7 +1060,7 @@ int s5100_poweron_pcie(struct modem_ctl *mc)
 
 	mutex_lock(&mc->pcie_onoff_lock);
 	mutex_lock(&mc->pcie_check_lock);
-	mif_info("+++\n");
+	mif_chatty("+++\n");
 	if (mc->pcie_powered_on &&
 			(s51xx_check_pcie_link_status(mc->pcie_ch_num) != 0)) {
 		mif_err("skip pci power on : already powered on\n");
@@ -1133,7 +1133,7 @@ int s5100_poweron_pcie(struct modem_ctl *mc)
 
 	if ((mc->s51xx_pdev != NULL) && mc->pcie_registered) {
 		/* DBG */
-		mif_info("DBG: doorbell: pcie_registered = %d\n", mc->pcie_registered);
+		mif_chatty("DBG: doorbell: pcie_registered = %d\n", mc->pcie_registered);
 		if (s51xx_pcie_send_doorbell_int(mc->s51xx_pdev, mc->int_pcie_link_ack) != 0) {
 			/* DBG */
 			mif_err("DBG: s5100pcie_send_doorbell_int() func. is failed !!!\n");
@@ -1155,11 +1155,11 @@ int s5100_poweron_pcie(struct modem_ctl *mc)
 	if (exynos_pcie_rc_lanechange(1, 1)) {
 		mif_info("fail to change PCI lane 1\n");
 	} else {
-		mif_info("change to PCI lane 1\n");
+		mif_chatty("change to PCI lane 1\n");
 	}
 
 exit:
-	mif_info("---\n");
+	mif_chatty("---\n");
 	mutex_unlock(&mc->pcie_check_lock);
 	mutex_unlock(&mc->pcie_onoff_lock);
 

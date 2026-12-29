@@ -1079,7 +1079,7 @@ void mif_enable_irq(struct modem_irq *irq)
 
 	irq->active = true;
 
-	mif_info("%s(#%d) is enabled <%pf>\n",
+	mif_chatty("%s(#%d) is enabled <%pf>\n",
 		irq->name, irq->num, CALLER);
 
 exit:
@@ -1106,7 +1106,7 @@ void mif_disable_irq(struct modem_irq *irq)
 
 	irq->active = false;
 
-	mif_info("%s(#%d) is disabled <%pf>\n",
+	mif_chatty("%s(#%d) is disabled <%pf>\n",
 		irq->name, irq->num, CALLER);
 
 exit:
@@ -1133,9 +1133,9 @@ bool mif_gpio_set_value(unsigned int gpio, int value, unsigned int delay_ms)
 
 	desc = gpio_to_desc(gpio);
 	if (desc != NULL && gpiod_get_consumer_name(desc, &name) == 0)
-		mif_info("SET GPIO %s = %d (wait %dms, dup %d)\n", name, value, delay_ms, dup);
+		mif_chatty("SET GPIO %s = %d (wait %dms, dup %d)\n", name, value, delay_ms, dup);
 	else
-		mif_info("SET GPIO %d = %d (wait %dms, dup %d)\n", gpio, value, delay_ms, dup);
+		mif_chatty("SET GPIO %d = %d (wait %dms, dup %d)\n", gpio, value, delay_ms, dup);
 
 	if (delay_ms > 0 && !dup) {
 		if (in_interrupt() || irqs_disabled())
@@ -1165,9 +1165,9 @@ int mif_gpio_get_value(unsigned int gpio, bool log_print)
 	if (log_print) {
 		desc = gpio_to_desc(gpio);
 		if (desc != NULL && gpiod_get_consumer_name(desc, &name) == 0)
-			mif_info("GET GPIO %s = %d\n", name, value);
+			mif_chatty("GET GPIO %s = %d\n", name, value);
 		else
-			mif_info("GET GPIO %d = %d\n", gpio, value);
+			mif_chatty("GET GPIO %d = %d\n", gpio, value);
 	}
 
 	return value;
