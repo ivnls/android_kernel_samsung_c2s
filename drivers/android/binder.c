@@ -4367,7 +4367,7 @@ static int binder_thread_write(struct binder_proc *proc,
 				}
 			}
 			binder_debug(BINDER_DEBUG_DEAD_BINDER,
-				     "%d:%d(%s:%s) BC_DEAD_BINDER_DONE %016llx found %pK\n",
+				     "%d:%d(%s:%s) BC_DEAD_BINDER_DONE %016llx found %p\n",
 				     proc->pid, thread->pid, proc->tsk->comm, thread->task->comm, (u64)cookie,
 				     death);
 			if (death == NULL) {
