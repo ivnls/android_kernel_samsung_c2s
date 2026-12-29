@@ -2068,8 +2068,18 @@ retry:
 				exynos_phy_read(exynos_pcie, 0xC6C),
 				exynos_phy_read(exynos_pcie, 0x146C));
 
-		exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
-		val = (val >> 16) & 0xf;
+		/*
+		 * The link reaches L0 at GEN1 first and only then moves to
+		 * its final speed. Give it time to do so: reading the speed
+		 * right away takes a good link for a slow one and retrains it.
+		 */
+		for (count = 0; count < 20; count++) {
+			udelay(100);
+			exynos_pcie_rc_rd_own_conf(pp, PCIE_LINK_CTRL_STAT, 4, &val);
+			val = (val >> 16) & 0xf;
+			if (val >= exynos_pcie->max_link_speed)
+				break;
+		}
 		dev_chatty(dev, "Current Link Speed is GEN%d (MAX GEN%d)\n",
 				val, exynos_pcie->max_link_speed);
 
