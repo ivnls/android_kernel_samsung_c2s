@@ -344,3 +344,16 @@ struct proc_filemap_private {
 extern const struct file_operations proc_pid_filemap_list_operations;
 extern const struct file_operations proc_pid_io_record_operations;
 #endif
+
+/*
+ * Add a new procfs dentry that can't serve as a mountpoint. That should
+ * encompass anything that is ephemeral and can just disappear while the
+ * process is still around.
+ */
+static inline struct dentry *proc_splice_unmountable(struct inode *inode,
+		struct dentry *dentry, const struct dentry_operations *d_ops)
+{
+	d_set_d_op(dentry, d_ops);
+	dont_mount(dentry);
+	return d_splice_alias(inode, dentry);
+}
