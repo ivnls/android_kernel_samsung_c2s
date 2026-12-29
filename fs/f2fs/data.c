@@ -1024,7 +1024,8 @@ next:
 	else
 		bio_page = fio->page;
 
-	inode = bio_page->mapping->host;
+	/* fscrypt bounce pages have no mapping */
+	inode = (bio_page->mapping ?: fio->page->mapping)->host;
 
 	/* set submitted = true as a return value */
 	fio->submitted = true;
